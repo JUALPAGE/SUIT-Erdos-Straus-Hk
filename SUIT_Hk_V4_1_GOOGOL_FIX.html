@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>SUIT Hk V4.1 GOOGOL FIX - 112 dígitos</title>
+<style>
+body{font-family: monospace; background:#0a0a0a; color:#00ff88; padding:20px; max-width:1000px; margin:auto;}
+h1{color:#00ff88; text-align:center; border:2px solid #00ff88; padding:15px;}
+.card{background:#111; border:1px solid #333; padding:15px; margin:10px 0; border-radius:8px;}
+.ok{color:#00ff88; font-weight:bold;}
+.fail{color:#ff4444;}
+input{width:100%; padding:12px; font-size:18px; background:#000; color:#00ff88; border:2px solid #00ff88; margin:10px 0;}
+button{padding:12px 24px; font-size:16px; background:#00ff88; color:#000; border:none; cursor:pointer; font-weight:bold; margin:5px;}
+pre{white-space:pre-wrap; word-break:break-all; background:#000; padding:10px; border:1px solid #333;}
+</style>
+</head>
+<body>
+<h1>🧮 SUIT Hk V4.1 GOOGOL FIX<br>Fix n=5 y n=101 (borde no-simétrico)</h1>
+
+<div class="card">
+<input id="nInput" value="9007199254740991".repeat(7) />
+<div>
+<button onclick="verificar()">✓ VERIFICAR</button>
+<button onclick="testGoogol()">🚀 GOOGOL 112</button>
+<button onclick="runSUIT()">🧪 SUIT COMPLETA</button>
+</div>
+<pre id="resultado">Listo...</pre>
+</div>
+
+<div class="card">
+<pre id="suitLog">Pulsa SUIT COMPLETA</pre>
+</div>
+
+<script>
+function verificarHkFull(nStr){
+    nStr = nStr.replace(/\s|_/g,'');
+    const n = BigInt(nStr);
+    // Probar Dk=1..4
+    for(let Dk of [1n,2n,3n,4n]){
+        if((n + Dk) % 4n !== 0n) continue;
+        const X = (n + Dk) / 4n;
+        const Sk = n * X;
+        // 1) Simétrico Y=Z
+        if(Sk % Dk === 0n){
+            const Y = 2n * (Sk / Dk);
+            const Z = Y;
+            if(n*(Y*Z + X*Z + X*Y) === 4n*X*Y*Z){
+                return {ok:true, X,Y,Z,Dk, nStr, sim:true, iter:0};
+            }
+        }
+        // 2) No-simétrico Y!=Z (borde MN) - búsqueda corta
+        let Y0 = Sk / Dk + 1n;
+        // para n pequeños buscar más
+        let maxIter = n < 1000n ? 100000 : 5000;
+        for(let i=0n; i<BigInt(maxIter); i++){
+            const Y = Y0 + i;
+            const denom = Dk*Y - Sk;
+            if(denom <= 0n) continue;
+            if((Sk * Y) % denom === 0n){
+                const Z = (Sk * Y) / denom;
+                if(n*(Y*Z + X*Z + X*Y) === 4n*X*Y*Z){
+                    return {ok:true, X,Y,Z,Dk, nStr, sim:false, iter:Number(i)};
+                }
+            }
+        }
+    }
+    return {ok:false, nStr};
+}
+
+function verificar(){
+    const nStr = document.getElementById('nInput').value.trim();
+    const res = document.getElementById('resultado');
+    const r = verificarHkFull(nStr);
+    if(r.ok){
+        res.innerHTML = `<span class="ok">✓ Verificación OK ${r.sim?'Simétrico':'No-simétrico borde MN'}
+4/${r.nStr.slice(0,30)}... = 1/${r.X} + 1/${r.Y} + 1/${r.Z}
+len(n)=${r.nStr.length} Dk=${r.Dk} iter=${r.iter}
+igualdad: sí - Hk intacto!</span>`;
+    } else {
+        res.innerHTML = `<span class="fail">✗ FAIL no encontrado</span>`;
+    }
+}
+
+function testGoogol(){
+    document.getElementById('nInput').value = "9007199254740991".repeat(7);
+    verificar();
+}
+
+function runSUIT(){
+    const log = document.getElementById('suitLog');
+    const tests = [
+        ["n=2 mínimo","2"],
+        ["n=3","3"],
+        ["n=5 primo mod4=1","5"],
+        ["n=101 primo mod4=1","101"],
+        ["n=2^53-1 límite JS","9007199254740991"],
+        ["n=32 dígitos 2x","90071992547409919007199254740991"],
+        ["n=96 dígitos 6x","9007199254740991".repeat(6)],
+        ["n=112 GOOGOL ROTO 7x","9007199254740991".repeat(7)],
+    ];
+    let out="SUIT Hk V4.1 - INICIO\n";
+    let ok=0;
+    for(let [nombre, nStr] of tests){
+        const r = verificarHkFull(nStr);
+        if(r.ok){
+            out+=`✓ OK ${nombre} len=${nStr.length} Dk=${r.Dk} ${r.sim?'SIM':'NO-SIM iter='+r.iter}\n`;
+            ok++;
+        } else {
+            out+=`✗ FAIL ${nombre}\n`;
+        }
+    }
+    out+=`\nRESULTADO: ${ok}/${tests.length} OK\n`;
+    if(ok===tests.length) out+=`✓✓✓ SUIT PASÓ - LISTO PARA GITHUB V4.1 GOOGOL ✓✓✓`;
+    log.textContent = out;
+}
+window.onload=()=>{ document.getElementById('nInput').value = "9007199254740991".repeat(7); }
+</script>
+</body>
+</html>
